@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corner Kitchen delivery</title>
+<style>
+  :root { color-scheme: light dark; }
+  h1 { font-family: Georgia, serif; line-height: 1.2; }
+  header { border-bottom: 4px solid #c8361d; margin-bottom: 1.5rem; font: bold 1.4rem Georgia, serif; }
+  button { background: #c8361d; color: #fff; border: 0; border-radius: .4rem; }
+  li { display: flex; justify-content: space-between; padding: .4rem 0; }
+  ul { padding: 0; }
+  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 20rem; margin: 4rem auto; padding: 0 1rem; }
+  input, button { font: inherit; width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .6rem; }
+</style>
+</head>
+<body>
+  <header>Corner Kitchen</header>
+  <form id="auth">
+    <h1>Log in to order delivery</h1>
+    <input name="username" placeholder="Username" autocomplete="username" required>
+    <input name="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" required>
+    <button value="login">Log in</button>
+    <button value="register">Create account</button>
+  </form>
+  <section id="home" hidden>
+    <h1 id="hello"></h1>
+    <p>Today’s menu (sample)</p>
+    <ul>
+      <li><span>Margherita pizza</span><span>$12</span></li>
+      <li><span>Chicken rice bowl</span><span>$11</span></li>
+      <li><span>Mango lassi</span><span>$4</span></li>
+    </ul>
+    <button id="logout">Log out</button>
+  </section>
+  <p id="msg" role="alert"></p>
+<script>
+const $ = id => document.getElementById(id);
+
+function show(username) {
+  $('auth').hidden = !!username;
+  $('home').hidden = !username;
+  $('hello').textContent = username ? `Hi, ${username}` : '';
+  $('msg').textContent = '';
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body && {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+$('auth').onsubmit = async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  try { show((await api('/' + e.submitter.value, body)).username); e.target.reset(); }
+  catch (err) { $('msg').textContent = err.message; }
+};
+
+$('logout').onclick = async () => { await api('/logout', {}); show(); };
+
+api('/me').then(d => show(d.username)).catch(() => show());
+</script>
+</body>
+</html>
